@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@600;700;800&display=swap">
 <style>
-/* Layout: lista de guiones por bloque de grabación → pantalla de lectura a pantalla completa, una frase grande a la vez */
+/* Layout: lista de guiones por bloque → lectura en una columna que se desplaza hacia abajo con el dedo; la frase activa se resalta en la guía */
 :root{
-  --bg:#06131F; --panel:#0C2233; --line:#18374D; --fg:#F7F5F0; --muted:#8FA6B8;
+  --bg:#06131F; --panel:#0C2233; --line:#18374D; --fg:#F7F5F0; --muted:#8FA6B8; --dim:#4F6576;
   --accent:#8FB1CF; --hook:#E9CFCE; --pending:#CCA4A3; --ok:#7FC8A9;
   --display:"Montserrat",system-ui,-apple-system,sans-serif; --body:"Inter",system-ui,-apple-system,sans-serif;
   color-scheme:dark;
@@ -24,7 +24,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);-webkit-text-s
 button{font:600 15px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 button.on{background:var(--accent);color:#06131F;border-color:var(--accent)}
-/* Lista */
 #list{padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:980px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
 h1{font:800 clamp(24px,4vw,34px)/1.1 var(--display);margin:0;text-wrap:balance}
@@ -32,7 +31,7 @@ h1{font:800 clamp(24px,4vw,34px)/1.1 var(--display);margin:0;text-wrap:balance}
 .prog{font:600 15px var(--body);color:var(--accent);font-variant-numeric:tabular-nums}
 .block{margin-top:26px}
 .block h2{font:700 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 4px}
-.block p{color:var(--muted);margin:0 0 10px;font-size:14px}
+.block p{color:var(--muted);margin:0 0 10px;font-size:14px;line-height:1.45}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .item{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);min-width:0}
 .item .tx{min-width:0;flex:1}
@@ -41,34 +40,28 @@ h1{font:800 clamp(24px,4vw,34px)/1.1 var(--display);margin:0;text-wrap:balance}
 .chk{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:transparent}
 .item.done{opacity:.6}
 .item.done .chk{background:var(--ok);border-color:var(--ok);color:#06131F}
-.tag{display:inline-block;font:600 11px var(--body);letter-spacing:.05em;padding:2px 8px;border-radius:999px;background:#3A2A2D;color:var(--pending);margin-left:6px;vertical-align:2px}
+.tag{display:inline-block;font:600 12px var(--body);letter-spacing:.04em;padding:2px 9px;border-radius:999px;background:#3A2A2D;color:var(--pending);margin-left:6px;vertical-align:2px}
 .note{margin-top:30px;color:var(--muted);font-size:13px;line-height:1.5;border-top:1px solid var(--line);padding-top:14px}
-/* Lectura */
 #reader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column}
 .rbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
 .rbar .ttl{font:700 16px var(--display);flex:1;min-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rbar .sp{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
 .rbar input[type=range]{width:110px;accent-color:var(--accent)}
 #stage{flex:1;position:relative;overflow:hidden}
-#flip{position:absolute;inset:0}
-#flip.mirror{transform:scaleX(-1)}
-/* Modo frase */
-#one{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:24px max(28px,env(safe-area-inset-left,0px)) 24px max(28px,env(safe-area-inset-right,0px));cursor:pointer}
-#one .kind{font:700 14px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
-#one .txt{font:700 var(--fs,64px)/1.22 var(--display);text-wrap:balance;outline:none}
-#one .txt.hook{color:var(--hook)}
-#one .txt[contenteditable=true]{background:#0F2C42;border-radius:12px;padding:6px 10px}
-#one .meta{margin-top:22px;color:var(--muted);font:600 16px var(--body);font-variant-numeric:tabular-nums;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-#one .next{margin-top:26px;color:#5D7486;font:600 calc(var(--fs,64px)*.42)/1.3 var(--display)}
-/* Modo corrido */
-#roll{position:absolute;inset:0;overflow-y:auto;padding:45vh max(28px,env(safe-area-inset-left,0px)) 60vh max(28px,env(safe-area-inset-right,0px));scrollbar-width:none}
-#roll::-webkit-scrollbar{display:none}
-#roll p{font:700 var(--fs,64px)/1.3 var(--display);margin:0 0 .6em}
-#roll p.hook{color:var(--hook)}
-.guide{position:absolute;left:0;right:0;top:38%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.45;pointer-events:none}
+#roll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:30vh max(28px,env(safe-area-inset-left,0px)) 65vh max(28px,env(safe-area-inset-right,0px))}
+#roll.mirror{transform:scaleX(-1)}
+.ln{margin:0 0 .9em;transition:opacity .2s}
+.ln .k{display:block;font:700 15px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.ln .t{display:block;font:700 var(--fs,60px)/1.25 var(--display);color:var(--dim);text-wrap:pretty;outline:none}
+.ln.hook .t{color:#6E5A5D}
+.ln.cur .t{color:var(--fg)}
+.ln.cur.hook .t{color:var(--hook)}
+.ln .t[contenteditable=true]{background:#0F2C42;border-radius:12px;padding:4px 10px}
+.endcard{color:var(--muted);font:600 22px var(--body);margin-top:1.5em}
+.guide{position:absolute;left:0;right:0;top:30vh;height:3px;margin-top:-6px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.35;pointer-events:none}
 .rfoot{display:flex;gap:8px;justify-content:space-between;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);padding-top:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));border-top:1px solid var(--line)}
-.rfoot button{flex:1;font-size:17px}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.rfoot button{flex:1;font-size:18px;min-height:56px}
+@media (prefers-reduced-motion:reduce){.ln{transition:none}}
 @media (max-width:600px){.rbar .sp{display:none}}
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}[hidden]{display:none!important}*{box-sizing:border-box}</style>
@@ -80,48 +73,37 @@ h1{font:800 clamp(24px,4vw,34px)/1.1 var(--display);margin:0;text-wrap:balance}
   <div class="top">
     <div>
       <h1 id="h">Grabación de hoy · Dra. Evelyn Melo</h1>
-      <p class="sub">Toca un guion para leerlo. Frase por frase: toca la pantalla o usa las flechas para pasar.</p>
+      <p class="sub">Toca un guion. Desliza hacia abajo con el dedo o usa “Siguiente”. La frase en blanco es la que se lee.</p>
     </div>
     <div class="prog" id="prog"></div>
   </div>
   <div id="blocks"></div>
-  <p class="note">Las frases con <span class="tag">por validar</span> esperan el visto bueno de Evelyn. Si cambia alguna, usa “Editar” en la pantalla de lectura: el cambio queda guardado solo en este iPad. Los guiones marcados como listos también se guardan solo aquí.</p>
+  <p class="note">Las frases con <span class="tag">por validar</span> esperan el visto bueno de Evelyn. Si cambia alguna, toca “Editar” en la lectura: el cambio queda guardado solo en este iPad.</p>
 </main>
 
 <section id="reader" hidden aria-label="Lectura">
   <div class="rbar">
     <button id="back" aria-label="Volver a la lista">← Lista</button>
     <div class="ttl" id="rt"></div>
-    <button id="mOne" class="on">Frase por frase</button>
-    <button id="mRoll">Corrido</button>
-    <span class="sp" id="spWrap" hidden>Velocidad <input id="speed" type="range" min="10" max="140" value="45" aria-label="Velocidad"></span>
-    <button id="play" hidden>▶︎ Correr</button>
+    <span class="sp" id="spWrap" hidden>Velocidad <input id="speed" type="range" min="10" max="140" value="40" aria-label="Velocidad"></span>
+    <button id="play">▶︎ Auto</button>
     <button id="fsDown" aria-label="Letra más pequeña">A−</button>
     <button id="fsUp" aria-label="Letra más grande">A+</button>
     <button id="mir" aria-pressed="false">Espejo</button>
     <button id="edit">Editar</button>
   </div>
   <div id="stage">
-    <div id="flip">
-      <div id="one" role="button" tabindex="0" aria-live="polite">
-        <div class="kind" id="kind"></div>
-        <div class="txt" id="txt"></div>
-        <div class="meta" id="meta"></div>
-        <div class="next" id="nx"></div>
-      </div>
-      <div id="roll" hidden></div>
-      <div class="guide" id="guide" hidden></div>
-    </div>
+    <div id="roll"></div>
+    <div class="guide" aria-hidden="true"></div>
   </div>
   <div class="rfoot">
-    <button id="prev">← Anterior</button>
+    <button id="prev">↑ Anterior</button>
     <button id="doneBtn">Marcar listo ✓</button>
-    <button id="next">Siguiente →</button>
+    <button id="next">Siguiente ↓</button>
   </div>
 </section>
 
 <script>
-// k: "h" gancho, "v" por validar, "a" solo audio, "g" gesto o texto en pantalla, "q" pregunta de Angie, "s" sugerencia libre
 const BLOCKS=[
  {t:"Bloque 1 · Bata blanca, en la silla",d:"Reels a cámara, la firma de las clases y los cierres de la dientenovela.",s:[
   {id:"miedo",n:"¿Miedo al odontólogo?",l:[["h","¿Te da miedo ir al odontólogo y salir con mil tratamientos?"],["v","Te entiendo. Me lo cuentan mucho en la primera cita."],["","Por eso primero te escucho y reviso tu boca completa."],["","Después te explico qué es urgente, qué puede esperar y qué no necesitas."],["","Y tú decides con calma."],["","Guárdalo, para que tu próxima cita no te dé miedo."]]},
@@ -165,62 +147,62 @@ const BLOCKS=[
   {id:"g_insegura",n:"Doña Prótesis, insegura",l:[["g","Quien actúe: se tambalea como mareada, se agarra la mejilla, mira nerviosa a los lados. 6 s."]]}
  ]}
 ];
-const KIND={h:"Gancho · dilo 3 veces",v:"Por validar",a:"Solo audio",g:"Sin hablar · gesto",q:"Pregunta de Angie",s:"Libre · con tus palabras","":"A cámara"};
+const KIND={h:"Gancho · dilo 3 veces",v:"Por validar",a:"Solo audio",g:"Sin hablar · gesto",q:"Pregunta de Angie",s:"Libre · con tus palabras","":""};
 const LS={get(k,d){try{const v=localStorage.getItem("tp_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("tp_"+k,JSON.stringify(v))}catch(e){}}};
 const ALL=BLOCKS.flatMap(b=>b.s);
-let done=LS.get("done",{}),edits=LS.get("edits",{}),fs=LS.get("fs",64),mirror=LS.get("mirror",false);
-let cur=null,li=0,mode="one",playing=false,raf=null,last=0,wake=null;
-const $=id=>document.getElementById(id);
-function text(s,i){return edits[s.id+":"+i]??s.l[i][1]}
+let done=LS.get("done",{}),edits=LS.get("edits",{}),fs=LS.get("fs2",60),mirror=LS.get("mirror",false);
+let cur=null,li=0,playing=false,raf=null,last=0,wake=null,ticking=false;
+const $=id=>document.getElementById(id), roll=$("roll");
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const text=(s,i)=>edits[s.id+":"+i]??s.l[i][1];
 function renderList(){
-  const n=ALL.filter(s=>done[s.id]).length;$("prog").textContent=n+" de "+ALL.length+" listos";
+  $("prog").textContent=ALL.filter(s=>done[s.id]).length+" de "+ALL.length+" listos";
   $("blocks").innerHTML=BLOCKS.map(b=>`<section class="block"><h2>${b.t}</h2>${b.d?`<p>${b.d}</p>`:""}<div class="items">${b.s.map(s=>{
     const pend=s.l.some(x=>x[0]==="v");
     return `<button class="item${done[s.id]?" done":""}" data-id="${s.id}"><span class="chk" aria-hidden="true">✓</span><span class="tx"><b>${s.n}${pend?'<span class="tag">por validar</span>':""}</b><small>${esc(text(s,0))}</small></span></button>`}).join("")}</div></section>`).join("");
 }
-function esc(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function open(id){cur=ALL.find(s=>s.id===id);li=0;$("list").hidden=true;$("reader").hidden=false;$("rt").textContent=cur.n;setMode(mode);draw();keepAwake();window.scrollTo(0,0)}
-function close(){stop();cur=null;$("reader").hidden=true;$("list").hidden=false;renderList()}
-function draw(){
+function lines(){return [...roll.querySelectorAll(".ln")]}
+function build(){
   document.documentElement.style.setProperty("--fs",fs+"px");
-  $("flip").classList.toggle("mirror",mirror);$("mir").classList.toggle("on",mirror);$("mir").setAttribute("aria-pressed",mirror);
-  $("doneBtn").textContent=done[cur.id]?"Listo ✓ (desmarcar)":"Marcar listo ✓";
-  if(mode==="one"){
-    const [k]=cur.l[li];$("kind").textContent=KIND[k]||"";
-    const t=$("txt");t.textContent=text(cur,li);t.className="txt"+(k==="h"?" hook":"");t.contentEditable=false;$("edit").classList.remove("on");$("edit").textContent="Editar";
-    $("meta").innerHTML=`<span>Frase ${li+1} de ${cur.l.length}</span>`+(k==="v"?'<span class="tag">por validar</span>':"");
-    $("nx").textContent=li+1<cur.l.length?"Sigue: "+text(cur,li+1):"Último. Toca “Siguiente” para el próximo guion.";
-  }else{
-    $("roll").innerHTML=cur.l.map((x,i)=>`<p class="${x[0]==="h"?"hook":""}">${esc(text(cur,i))}</p>`).join("");
-  }
+  roll.classList.toggle("mirror",mirror);$("mir").classList.toggle("on",mirror);$("mir").setAttribute("aria-pressed",mirror);
+  $("doneBtn").textContent=done[cur.id]?"Listo ✓":"Marcar listo ✓";$("doneBtn").classList.toggle("on",!!done[cur.id]);
+  roll.innerHTML=cur.l.map((x,i)=>`<div class="ln${x[0]==="h"?" hook":""}" data-i="${i}">${KIND[x[0]]?`<span class="k">${KIND[x[0]]}${x[0]==="v"?"":""}</span>`:""}<span class="t">${esc(text(cur,i))}</span></div>`).join("")+`<p class="endcard">Fin de “${esc(cur.n)}”. “Siguiente ↓” abre el próximo guion.</p>`;
+  setCur(0,false);roll.scrollTop=0;
 }
-function setMode(m){mode=m;stop();$("mOne").classList.toggle("on",m==="one");$("mRoll").classList.toggle("on",m==="roll");
-  $("one").hidden=m!=="one";$("roll").hidden=m!=="roll";$("guide").hidden=m!=="roll";$("spWrap").hidden=m!=="roll";$("play").hidden=m!=="roll";$("edit").hidden=m!=="one";
-  if(m==="roll"){draw();$("roll").scrollTop=0}else draw()}
+function guideY(){return roll.getBoundingClientRect().top+window.innerHeight*0.30}
+function setCur(i,scroll){
+  const ls=lines();li=Math.max(0,Math.min(i,ls.length-1));
+  ls.forEach((el,k)=>el.classList.toggle("cur",k===li));
+  if(scroll){const el=ls[li];roll.scrollTo({top:el.offsetTop-roll.clientHeight*0.30+6,behavior:"smooth"})}
+}
+function onScroll(){if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;const g=guideY();let best=0,bd=1e9;lines().forEach((el,k)=>{const r=el.getBoundingClientRect();const d=Math.abs(r.top+12-g);if(d<bd){bd=d;best=k}});if(best!==li&&!$("roll").querySelector("[contenteditable=true]")){li=best;lines().forEach((el,k)=>el.classList.toggle("cur",k===li))}})}
+roll.addEventListener("scroll",onScroll,{passive:true});
+function open(id){cur=ALL.find(s=>s.id===id);$("list").hidden=true;$("reader").hidden=false;$("rt").textContent=cur.n;stop();build();keepAwake()}
+function close(){stop();cur=null;$("reader").hidden=true;$("list").hidden=false;renderList()}
 function step(d){
-  if(mode==="roll"){$("roll").scrollBy({top:d*fs*2.4,behavior:"smooth"});return}
-  const n=li+d;
-  if(n>=0&&n<cur.l.length){li=n;draw();return}
+  const n=li+d,ls=lines();
+  if(n>=0&&n<ls.length){setCur(n,true);return}
   const i=ALL.indexOf(cur)+(d>0?1:-1);
-  if(i>=0&&i<ALL.length){cur=ALL[i];li=d>0?0:cur.l.length-1;$("rt").textContent=cur.n;draw()}
+  if(i>=0&&i<ALL.length){cur=ALL[i];$("rt").textContent=cur.n;build();if(d<0)setCur(lines().length-1,true)}
 }
-function tick(ts){if(!playing)return;const dt=last?(ts-last)/1000:0;last=ts;$("roll").scrollTop+=dt*(+$("speed").value)*(fs/64)*1.2;raf=requestAnimationFrame(tick)}
-function play(){playing=!playing;$("play").textContent=playing?"❚❚ Pausa":"▶︎ Correr";$("play").classList.toggle("on",playing);last=0;if(playing)raf=requestAnimationFrame(tick)}
-function stop(){playing=false;cancelAnimationFrame(raf);$("play").textContent="▶︎ Correr";$("play").classList.remove("on")}
+function tick(ts){if(!playing)return;const dt=last?(ts-last)/1000:0;last=ts;roll.scrollTop+=dt*(+$("speed").value)*(fs/60)*1.2;raf=requestAnimationFrame(tick)}
+function play(){playing=!playing;$("play").textContent=playing?"❚❚ Pausa":"▶︎ Auto";$("play").classList.toggle("on",playing);$("spWrap").hidden=!playing;last=0;if(playing)raf=requestAnimationFrame(tick)}
+function stop(){playing=false;cancelAnimationFrame(raf);$("play").textContent="▶︎ Auto";$("play").classList.remove("on");$("spWrap").hidden=true}
 async function keepAwake(){try{if("wakeLock" in navigator&&!wake){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>wake=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cur)keepAwake()});
+roll.addEventListener("touchstart",()=>{if(playing)stop()},{passive:true});
 $("blocks").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)open(b.dataset.id)});
-$("back").onclick=close;$("mOne").onclick=()=>setMode("one");$("mRoll").onclick=()=>setMode("roll");$("play").onclick=play;
-$("fsUp").onclick=()=>{fs=Math.min(140,fs+8);LS.set("fs",fs);draw()};$("fsDown").onclick=()=>{fs=Math.max(28,fs-8);LS.set("fs",fs);draw()};
-$("mir").onclick=()=>{mirror=!mirror;LS.set("mirror",mirror);draw()};
+$("back").onclick=close;$("play").onclick=play;
+$("fsUp").onclick=()=>{fs=Math.min(140,fs+8);LS.set("fs2",fs);const k=li;build();setCur(k,true)};
+$("fsDown").onclick=()=>{fs=Math.max(28,fs-8);LS.set("fs2",fs);const k=li;build();setCur(k,true)};
+$("mir").onclick=()=>{mirror=!mirror;LS.set("mirror",mirror);roll.classList.toggle("mirror",mirror);$("mir").classList.toggle("on",mirror)};
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
-$("doneBtn").onclick=()=>{done[cur.id]=!done[cur.id];LS.set("done",done);draw()};
-$("one").addEventListener("click",e=>{if($("txt").isContentEditable)return;const r=$("one").getBoundingClientRect();step(e.clientX<r.left+r.width*0.25?-1:1)});
-$("edit").onclick=()=>{const t=$("txt");if(t.isContentEditable){edits[cur.id+":"+li]=t.textContent.trim();LS.set("edits",edits);draw()}else{t.contentEditable=true;t.focus();$("edit").textContent="Guardar";$("edit").classList.add("on")}};
-document.addEventListener("keydown",e=>{if(!cur||$("txt").isContentEditable)return;
-  if(e.key==="ArrowRight"||e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();step(1)}
-  else if(e.key==="ArrowLeft"||e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();step(-1)}
-  else if(e.key===" "){e.preventDefault();mode==="roll"?play():step(1)}
+$("doneBtn").onclick=()=>{done[cur.id]=!done[cur.id];LS.set("done",done);$("doneBtn").textContent=done[cur.id]?"Listo ✓":"Marcar listo ✓";$("doneBtn").classList.toggle("on",!!done[cur.id])};
+$("edit").onclick=()=>{const el=lines()[li].querySelector(".t");if(el.isContentEditable){edits[cur.id+":"+li]=el.textContent.trim();LS.set("edits",edits);el.contentEditable=false;$("edit").textContent="Editar";$("edit").classList.remove("on")}else{stop();el.contentEditable=true;el.focus();$("edit").textContent="Guardar";$("edit").classList.add("on")}};
+document.addEventListener("keydown",e=>{if(!cur||roll.querySelector("[contenteditable=true]"))return;
+  if(["ArrowDown","ArrowRight","PageDown"].includes(e.key)){e.preventDefault();step(1)}
+  else if(["ArrowUp","ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();step(-1)}
+  else if(e.key===" "){e.preventDefault();play()}
   else if(e.key==="Escape")close()});
 renderList();
 </script>
